@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Мои задачи по месяцам</title>
+<meta name="claude:search" content="Календарь-планировщик на год. Месяцы показаны жёлтыми плитками; нажмите на месяц, затем на число, чтобы записать задачи и выбрать цвет дня. Задачи сохраняются.">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600&family=Golos+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--ink:var(--text);--text:#1d1d1f;--mute:#6e6e73;--line:#d2d2d7;--y:var(--card);--yd:#e8e8ed;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#000;--card:#1c1c1e;--text:#f5f5f7;--mute:#98989d;--line:#38383a;--yd:#2c2c2e;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#000;--card:#1c1c1e;--text:#f5f5f7;--mute:#98989d;--line:#38383a;--yd:#2c2c2e;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background-color:var(--bg);background-image:linear-gradient(rgba(128,128,128,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(128,128,128,.16) 1px,transparent 1px);background-size:94px 94px;color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Golos Text",system-ui,sans-serif}
+main{width:70%;margin:auto;padding:16px 0}
+@media(max-width:700px){main{width:100%;padding:12px}.months{grid-template-columns:repeat(2,1fr)!important}}
+@media(max-width:420px){.months{grid-template-columns:1fr!important}}
+.mini{flex:1;width:100%;display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:1fr;gap:3px;margin-top:6px;font:600 clamp(.85rem,1.15vw,1.2rem) -apple-system,BlinkMacSystemFont,"Golos Text",sans-serif}
+.mini span{display:flex;align-items:center;justify-content:center;min-height:1.6em;border-radius:6px}
+.mini .t{box-shadow:0 0 0 2px var(--ink)}
+.mini .has{text-decoration:underline;text-decoration-thickness:2px}
+h1,h2,.m{font-family:-apple-system,BlinkMacSystemFont,"Golos Text",system-ui,sans-serif;font-weight:600}
+h1,h2{font-size:1.25rem;margin:0}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+header h1{flex:1}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+button:focus-visible,input:focus-visible{outline:3px solid #0a84ff;outline-offset:2px}
+#status{color:var(--mute);font-size:.85rem;min-height:1.5em;margin:0 0 8px}
+.months{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.m,.d{background:var(--y);color:var(--ink);border:0}
+.m{display:flex;flex-direction:column;justify-content:flex-start;font-size:1rem;padding:10px}
+.m small{display:block;font:400 .8rem "Golos Text",sans-serif;margin-top:4px}
+.grow{animation:g .25s ease-out}
+@keyframes g{from{transform:scale(.7);opacity:0}}
+@media(prefers-reduced-motion:reduce){.grow{animation:none}}
+.board{background:var(--y);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:14px}
+.board,#day{max-width:440px;margin-left:auto;margin-right:auto}
+.m{border:1px solid var(--line);border-radius:18px}
+@media(min-width:701px){.months{min-height:70vh;grid-auto-rows:1fr}}
+@media(min-width:1200px){.months{grid-template-columns:repeat(4,1fr)}}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.d{aspect-ratio:1;padding:0;background:var(--yd);color:var(--text);font-weight:600;position:relative}
+.d.today{box-shadow:0 0 0 3px var(--ink)}
+.d[aria-pressed=true]{outline:3px dashed var(--ink);outline-offset:1px}
+.d i{position:absolute;left:0;right:0;bottom:2px;font:400 .65rem sans-serif}
+#soon{margin-bottom:12px}
+#soon h2{margin-bottom:6px}
+#soon button{display:block;width:100%;text-align:left;margin-top:4px;overflow-wrap:anywhere}
+#soon .late b{color:#e0443e}
+#day{background:var(--card);border-radius:8px;padding:14px;margin-top:12px}
+.colors{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.colors button{width:36px;height:36px;border-radius:50%;padding:0}
+.colors button[aria-pressed=true]{outline:3px solid var(--text);outline-offset:2px}
+ul{list-style:none;padding:0;margin:10px 0}
+li{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+li span{flex:1;overflow-wrap:anywhere}
+li input{width:20px;height:20px}
+.done{text-decoration:line-through;color:var(--mute)}
+.add{display:flex;gap:8px}
+.add input{flex:1;min-width:0;background:transparent;border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+@media(min-width:701px){
+html,body{height:100%}
+body{min-height:0}
+main{height:100%;display:flex;flex-direction:column;padding:8px 0}
+header{margin-bottom:4px}
+header button{padding:4px 10px}
+#status{margin:0 0 4px}
+.months{flex:1;min-height:0;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-rows:repeat(3,minmax(0,1fr));gap:8px}
+.m{min-height:0;overflow:hidden;padding:4px 6px;font-size:.85rem;line-height:1.2}
+.m small{margin:0;font-size:.65rem;line-height:1.1}
+.mini{min-height:0;gap:1px;margin-top:2px;font-size:min(1vw,1.7vh)}
+.mini span{min-height:0;line-height:1;border-radius:4px}
+#soon:not([hidden]):not(:empty){display:flex;align-items:center;gap:6px;margin-bottom:6px}
+#soon h2{font-size:.85rem;margin:0;white-space:nowrap}
+#soon button{flex:1;min-width:0;width:auto;margin:0;padding:3px 8px;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#soon button:nth-of-type(n+5){display:none}
+.board{width:100%;max-width:min(440px,62vh)}
+main:has(#day:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto minmax(0,1fr);column-gap:16px}
+main:has(#day:not([hidden])) header,main:has(#day:not([hidden])) #status{grid-column:1/-1}
+main:has(#day:not([hidden])) #view{grid-column:1;grid-row:3}
+#day:not([hidden]){grid-column:2;grid-row:3;margin:0;width:100%;align-self:start;max-height:100%;overflow:auto}
+}
+</style>
+</head>
+<body>
+<main>
+<header><h1 id="title"></h1><button id="back" hidden>Все месяцы</button><button id="prev" aria-label="Назад">‹</button><button id="next" aria-label="Вперёд">›</button><button id="today">Сегодня</button><button id="theme"></button></header>
+<p id="status" role="status">Загружаю задачи…</p>
+<div id="soon"></div>
+<div id="view"></div>
+<section id="day" hidden></section>
+</main>
+<script>
+const M="Январь Февраль Март Апрель Май Июнь Июль Август Сентябрь Октябрь Ноябрь Декабрь".split(" ");
+const C=[["","Обычный"],["#d64545","Красный"],["#2f8f4e","Зелёный"],["#2f6fd0","Синий"],["#8a4fc7","Фиолетовый"],["#e06a12","Оранжевый"],["#333333","Чёрный"]];
+const $=id=>document.getElementById(id);
+const now=new Date();
+let year=now.getFullYear(),month=null,sel=null,data={},col=null,ready=false,queue={};
+const key=(y,m,d)=>y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const say=t=>$("status").textContent=t;
+
+function local(){try{return JSON.parse(localStorage.getItem("tasks")||"{}")}catch(e){return {}}}
+
+function save(k){
+  const v=JSON.parse(JSON.stringify(data[k]));
+  if(!col){
+    try{localStorage.setItem("tasks",JSON.stringify(data));say("Сохранено только в этом браузере")}
+    catch(e){say("Не удалось сохранить: браузер запрещает хранение")}
+    return;
+  }
+  say("Сохраняю…");
+  const p=queue[k]=(queue[k]||Promise.resolve()).then(()=>col.doc(k).set(v))
+    .then(()=>{if(queue[k]===p)say("Сохранено")})
+    .catch(()=>say("Не удалось сохранить. Проверьте интернет и повторите изменение"));
+}
+
+function change(k,fn){
+  if(!ready)return;
+  const v=data[k]||{color:"",tasks:[]};
+  fn(v);data[k]=v;save(k);render();
+}
+
+function render(){
+  const view=$("view");view.textContent="";
+  $("back").hidden=month===null;
+  $("title").textContent=month===null?year+" год":M[month]+" "+year;
+  if(month===null){
+    view.className="months";
+    M.forEach((name,m)=>{
+      const prefix=key(year,m,1).slice(0,8);
+      const n=Object.keys(data).filter(k=>k.startsWith(prefix)).reduce((s,k)=>s+data[k].tasks.filter(t=>!t.done).length,0);
+      const mini=el("span",{className:"mini"});
+      for(let i=(new Date(year,m,1).getDay()+6)%7;i>0;i--)mini.append(el("span"));
+      for(let d=1,last=new Date(year,m+1,0).getDate();d<=last;d++){
+        const k=key(year,m,d),v=data[k],s=el("span",{textContent:d});
+        if(v&&v.color){s.style.background=v.color;s.style.color="#fff"}
+        if(v&&v.tasks.some(t=>!t.done))s.className="has";
+        if(k===key(now.getFullYear(),now.getMonth(),now.getDate()))s.classList.add("t");
+        mini.append(s);
+      }
+      view.append(el("button",{className:"m",onclick:()=>{month=m;sel=null;render();view.firstChild.classList.add("grow")}},name,el("small",{textContent:n?"задач: "+n:"\u00a0"}),mini));
+    });
+  }else{
+    view.className="";
+    const grid=el("div",{className:"days"});
+    "Пн Вт Ср Чт Пт Сб Вс".split(" ").forEach(w=>grid.append(el("b",{textContent:w})));
+    for(let i=(new Date(year,month,1).getDay()+6)%7;i>0;i--)grid.append(el("span"));
+    const last=new Date(year,month+1,0).getDate();
+    for(let d=1;d<=last;d++){
+      const k=key(year,month,d),v=data[k];
+      const b=el("button",{className:"d",onclick:()=>{sel=k;render();$("day").scrollIntoView({block:"nearest"})}},String(d));
+      if(v&&v.color){b.style.background=v.color;b.style.color="#fff"}
+      const n=v?v.tasks.filter(t=>!t.done).length:0;
+      if(n)b.append(el("i",{textContent:"● "+n}));
+      if(k===key(now.getFullYear(),now.getMonth(),now.getDate()))b.classList.add("today");
+      b.setAttribute("aria-pressed",k===sel);
+      grid.append(b);
+    }
+    view.append(el("div",{className:"board"},grid));
+  }
+  renderDay();
+  renderSoon();
+}
+
+function renderSoon(){
+  const box=$("soon");box.textContent="";box.hidden=month!==null;
+  if(box.hidden)return;
+  const today=key(now.getFullYear(),now.getMonth(),now.getDate());
+  const all=Object.keys(data).sort().flatMap(k=>data[k].tasks.filter(t=>!t.done).map(t=>({k,text:t.text})));
+  const past=all.filter(x=>x.k<today),next=all.filter(x=>x.k>=today);
+  const shown=past.slice(-3).concat(next.slice(0,5));
+  if(!shown.length)return;
+  box.append(el("h2",{textContent:"Ближайшие задачи"+(past.length?" (просрочено: "+past.length+")":"")}));
+  shown.forEach(x=>{
+    const [y,m,d]=x.k.split("-").map(Number);
+    const when=x.k===today?"Сегодня":new Date(y,m-1,d).toLocaleDateString("ru",{day:"numeric",month:"short"});
+    box.append(el("button",{className:x.k<today?"late":"",onclick:()=>{year=y;month=m-1;sel=x.k;render()}},el("b",{textContent:when})," "+x.text));
+  });
+}
+
+function renderDay(){
+  const box=$("day");
+  const draft=box.dataset.k===sel?(box.querySelector(".add input")||{}).value||"":"";
+  box.textContent="";box.dataset.k=sel||"";
+  box.hidden=!sel||month===null;
+  if(box.hidden)return;
+  const k=sel,v=data[k]||{color:"",tasks:[]};
+  const colors=el("div",{className:"colors"});
+  C.forEach(([c,name])=>{
+    const b=el("button",{title:name,onclick:()=>change(k,x=>x.color=c)});
+    b.setAttribute("aria-label","Цвет дня: "+name);
+    b.setAttribute("aria-pressed",v.color===c);
+    b.style.background=c||"var(--yd)";
+    colors.append(b);
+  });
+  const list=el("ul");
+  v.tasks.forEach((t,i)=>{
+    const check=el("input",{type:"checkbox",checked:t.done,onchange:()=>change(k,x=>x.tasks[i].done=check.checked)});
+    check.setAttribute("aria-label","Сделано");
+    list.append(el("li",{},check,el("span",{textContent:t.text,className:t.done?"done":""}),
+      el("button",{textContent:"На завтра",onclick:()=>{
+        const [y,m,d]=k.split("-").map(Number),n=new Date(y,m-1,d+1);
+        const color=v.color;
+        change(key(n.getFullYear(),n.getMonth(),n.getDate()),x=>{x.tasks.push({text:t.text,done:t.done});if(color)x.color=color});
+        change(k,x=>{x.tasks.splice(i,1);if(!x.tasks.length)x.color=""});
+      }}),
+      el("button",{textContent:"Удалить",onclick:()=>change(k,x=>{x.tasks.splice(i,1);if(!x.tasks.length)x.color=""})})));
+  });
+  if(!v.tasks.length)list.append(el("li",{textContent:"Пока пусто. Запишите, что нужно сделать."}));
+  const input=el("input",{placeholder:"Что нужно сделать?",value:draft,maxLength:300});
+  const add=()=>{const text=input.value.trim();if(!text||!ready)return;input.value="";change(k,x=>x.tasks.push({text,done:false}));$("day").querySelector(".add input").focus()};
+  input.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)add()};
+  const [y,m,d]=k.split("-").map(Number);
+  box.append(el("h2",{textContent:d+" "+new Date(y,m-1,d).toLocaleDateString("ru",{day:"numeric",month:"long"}).split(" ")[1]}),colors,list,el("div",{className:"add"},input,el("button",{textContent:"Добавить",onclick:add})));
+}
+
+function step(n){
+  if(month===null)year+=n;
+  else{const t=new Date(year,month+n,1);year=t.getFullYear();month=t.getMonth();sel=null}
+  render();
+}
+const media=matchMedia("(prefers-color-scheme: dark)");
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==="dark":media.matches};
+const label=()=>$("theme").textContent=isDark()?"Светлая тема":"Тёмная тема";
+try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}
+$("theme").onclick=()=>{const t=isDark()?"light":"dark";document.documentElement.dataset.theme=t;try{localStorage.setItem("theme",t)}catch(e){}label()};
+label();
+$("today").onclick=()=>{year=now.getFullYear();month=now.getMonth();sel=key(year,month,now.getDate());render()};
+$("prev").onclick=()=>step(-1);
+$("next").onclick=()=>step(1);
+$("back").onclick=()=>{month=null;sel=null;render()};
+render();
+
+(async()=>{
+  const fallback=()=>{data=local();ready=true;say("Задачи сохраняются только в этом браузере");render()};
+  if(!window.claude)return fallback();
+  try{
+    const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
+    if(!db||!user)return fallback();
+    const c=db.collection("data/users/"+await user.id());
+    c.onSnapshot(s=>{
+      col=c;
+      if(!ready&&s.metadata&&s.metadata.fromCache&&!s.docs.length)return;
+      s.docs.forEach(doc=>{const v=doc.data();data[doc.id]={color:v.color||"",tasks:(v.tasks||[]).map(t=>({...t}))}});
+      if(!ready)say("Задачи загружены");
+      ready=true;render();
+    },()=>say("Не удалось загрузить задачи. Обновите страницу"));
+    // пустая база может ответить только из кэша
+    setTimeout(()=>{if(!ready)say("Задачи пока не загрузились. Проверьте интернет и обновите страницу")},10000);
+  }catch(e){say("Не удалось загрузить задачи. Обновите страницу")}
+})();
+</script>
+</body>
+</html>
