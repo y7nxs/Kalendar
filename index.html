@@ -75,21 +75,32 @@ header button{padding:4px 10px}
 #soon h2{font-size:.85rem;margin:0;white-space:nowrap}
 #soon button{flex:1;min-width:0;width:auto;margin:0;padding:3px 8px;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #soon button:nth-of-type(n+5){display:none}
-.board{width:100%;max-width:min(440px,62vh)}
-main:has(#day:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto minmax(0,1fr);column-gap:16px}
-main:has(#day:not([hidden])) header,main:has(#day:not([hidden])) #status{grid-column:1/-1}
-main:has(#day:not([hidden])) #view{grid-column:1;grid-row:3}
-#day:not([hidden]){grid-column:2;grid-row:3;margin:0;width:100%;align-self:start;max-height:100%;overflow:auto}
+.board{width:100%;max-width:min(440px,50vh)}
+#day:not([hidden]){width:100%;max-width:min(440px,100%);margin:8px auto 0;flex:1;min-height:0;overflow:auto}
 }
+[hidden]{display:none!important}
+#goals{width:100%;max-width:520px;margin:0 auto;min-height:0;overflow:auto}
+#gform{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#gform input{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+#gtitle{flex:1;min-width:160px}
+.ring{padding:5px;border-radius:20px;margin-bottom:12px}
+.goal{background:var(--card);border-radius:15px;padding:14px;text-align:center;overflow-wrap:anywhere}
+.goal p{margin:6px 0}
+.left{font-size:1.4rem;font-weight:600}
+.goal small{display:block;color:var(--mute);margin-bottom:8px}
 </style>
 </head>
 <body>
 <main>
-<header><h1 id="title"></h1><button id="back" hidden>Все месяцы</button><button id="prev" aria-label="Назад">‹</button><button id="next" aria-label="Вперёд">›</button><button id="today">Сегодня</button><button id="theme"></button></header>
+<header><h1 id="title"></h1><button id="back" hidden>Все месяцы</button><button id="prev" aria-label="Назад">‹</button><button id="next" aria-label="Вперёд">›</button><button id="today">Сегодня</button><button id="goalsBtn">Цели</button><button id="theme"></button></header>
 <p id="status" role="status">Загружаю задачи…</p>
 <div id="soon"></div>
 <div id="view"></div>
 <section id="day" hidden></section>
+<section id="goals" hidden>
+<div id="gform"><input id="gtitle" placeholder="Моя цель" maxlength="200" aria-label="Цель"><input id="gdate" type="date" aria-label="Срок"><button id="gadd">Добавить цель</button></div>
+<div id="glist"></div>
+</section>
 </main>
 <script>
 const M="Январь Февраль Март Апрель Май Июнь Июль Август Сентябрь Октябрь Ноябрь Декабрь".split(" ");
@@ -162,7 +173,65 @@ function render(){
   }
   renderDay();
   renderSoon();
+  renderGoals();
 }
+
+let goals={},goalsOpen=false;
+function saveGoal(id){
+  if(!col){
+    try{localStorage.setItem("goals",JSON.stringify(goals));say("Сохранено только в этом браузере")}
+    catch(e){say("Не удалось сохранить")}
+    return;
+  }
+  say("Сохраняю…");
+  const ref=col.doc(id);
+  (goals[id]?ref.set({...goals[id]}):ref.delete()).then(()=>say("Сохранено")).catch(()=>say("Не удалось сохранить. Попробуйте ещё раз"));
+}
+function renderGoals(){
+  $("goals").hidden=!goalsOpen;
+  $("view").hidden=goalsOpen;
+  ["prev","next","today"].forEach(i=>$(i).hidden=goalsOpen);
+  $("goalsBtn").textContent=goalsOpen?"К календарю":"Цели";
+  if(!goalsOpen)return;
+  $("title").textContent="Мои цели";
+  ["back","soon","day"].forEach(i=>$(i).hidden=true);
+  const list=$("glist");list.textContent="";
+  Object.keys(goals).sort((a,b)=>goals[a].end.localeCompare(goals[b].end)).forEach(id=>{
+    const g=goals[id];
+    const del=el("button",{textContent:"Удалить",onclick:()=>{
+      if(del.textContent==="Удалить"){del.textContent="Точно удалить?";return}
+      delete goals[id];saveGoal(id);render();
+    }});
+    const ring=el("div",{className:"ring"},el("div",{className:"goal"},el("b",{textContent:g.title}),el("p",{className:"left"}),el("small"),del));
+    ring.dataset.end=g.end;
+    list.append(ring);
+  });
+  if(!list.children.length)list.textContent="Целей пока нет. Напишите цель и выберите срок.";
+  tick();
+}
+function tick(){
+  if(!goalsOpen)return;
+  const t=new Date(),start=new Date(t.getFullYear(),t.getMonth(),t.getDate()),end=new Date(t.getFullYear(),t.getMonth(),t.getDate()+1);
+  const rest=Math.max(0,end-t),part=rest/(end-start),s=Math.floor(rest/1000);
+  const clock=[s/3600,s/60%60,s%60].map(n=>String(Math.floor(n)).padStart(2,"0")).join(":");
+  $("glist").querySelectorAll(".ring").forEach(r=>{
+    const [y,m,d]=r.dataset.end.split("-").map(Number);
+    const days=Math.round((new Date(y,m-1,d)-start)/864e5);
+    r.style.background="conic-gradient(#0a84ff "+(days<0?0:part)+"turn,var(--line) 0)";
+    r.querySelector(".left").textContent=days>0?"Осталось дней: "+days:days===0?"Срок сегодня":"Срок прошёл";
+    r.querySelector("small").textContent="до "+new Date(y,m-1,d).toLocaleDateString("ru")+" · до конца дня "+clock;
+  });
+}
+setInterval(tick,1000);
+$("goalsBtn").onclick=()=>{goalsOpen=!goalsOpen;render()};
+$("gadd").onclick=()=>{
+  const title=$("gtitle").value.trim(),end=$("gdate").value;
+  if(!ready)return;
+  if(!title||!end){say("Напишите цель и выберите срок");return}
+  const id="goal-"+Date.now();
+  goals[id]={title,end};$("gtitle").value="";$("gdate").value="";
+  saveGoal(id);render();
+};
 
 function renderSoon(){
   const box=$("soon");box.textContent="";box.hidden=month!==null;
@@ -234,7 +303,7 @@ $("back").onclick=()=>{month=null;sel=null;render()};
 render();
 
 (async()=>{
-  const fallback=()=>{data=local();ready=true;say("Задачи сохраняются только в этом браузере");render()};
+  const fallback=()=>{data=local();try{goals=JSON.parse(localStorage.getItem("goals")||"{}")}catch(e){}ready=true;say("Задачи сохраняются только в этом браузере");render()};
   if(!window.claude)return fallback();
   try{
     const [db,user]=await Promise.all([claude.use("db"),claude.use("user")]);
@@ -243,7 +312,7 @@ render();
     c.onSnapshot(s=>{
       col=c;
       if(!ready&&s.metadata&&s.metadata.fromCache&&!s.docs.length)return;
-      s.docs.forEach(doc=>{const v=doc.data();data[doc.id]={color:v.color||"",tasks:(v.tasks||[]).map(t=>({...t}))}});
+      s.docs.forEach(doc=>{const v=doc.data();if(doc.id.startsWith("goal-")){goals[doc.id]={title:v.title,end:v.end};return}data[doc.id]={color:v.color||"",tasks:(v.tasks||[]).map(t=>({...t}))}});
       if(!ready)say("Задачи загружены");
       ready=true;render();
     },()=>say("Не удалось загрузить задачи. Обновите страницу"));
